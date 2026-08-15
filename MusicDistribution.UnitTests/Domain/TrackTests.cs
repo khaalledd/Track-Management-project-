@@ -15,6 +15,19 @@ public class TrackTests
             new DateTime(2026, 5, 10),
             "Synthwave");
 
+    /// <summary>
+    /// A distributed track, reached the only way there is: send it somewhere,
+    /// then say so. There is no setter that skips the delivery.
+    /// </summary>
+    private static Track Distributed()
+    {
+        var track = NewTrack();
+        track.AddDistribution(dspId: 1);
+        track.UpdateStatus(TrackStatus.Distributed);
+
+        return track;
+    }
+
     [Fact]
     public void A_new_track_starts_as_a_draft()
     {
@@ -38,15 +51,6 @@ public class TrackTests
         track.Submit();
 
         Assert.Throws<DomainException>(() => track.Submit());
-    }
-
-    [Fact]
-    public void Only_a_submitted_track_can_be_marked_distributed()
-    {
-        var draft = NewTrack();
-
-        Assert.Throws<DomainException>(
-            () => draft.MarkAsDistributed());
     }
 
     // Regression: distributing a draft used to throw, forcing the caller to
@@ -77,11 +81,9 @@ public class TrackTests
     [Fact]
     public void A_distributed_track_stays_distributed_when_sent_to_another_dsp()
     {
-        var track = NewTrack();
-        track.Submit();
-        track.MarkAsDistributed();
+        var track = Distributed();
 
-        track.AddDistribution(dspId: 1);
+        track.AddDistribution(dspId: 2);
 
         Assert.Equal(TrackStatus.Distributed, track.Status);
     }
@@ -133,9 +135,7 @@ public class TrackTests
     [Fact]
     public void A_distributed_track_cannot_go_back_to_submitted()
     {
-        var track = NewTrack();
-        track.Submit();
-        track.MarkAsDistributed();
+        var track = Distributed();
 
         Assert.Throws<DomainException>(
             () => track.UpdateStatus(TrackStatus.Submitted));
@@ -144,9 +144,7 @@ public class TrackTests
     [Fact]
     public void Re_applying_the_current_status_is_allowed_so_patch_stays_idempotent()
     {
-        var track = NewTrack();
-        track.Submit();
-        track.MarkAsDistributed();
+        var track = Distributed();
 
         track.UpdateStatus(TrackStatus.Distributed);
 

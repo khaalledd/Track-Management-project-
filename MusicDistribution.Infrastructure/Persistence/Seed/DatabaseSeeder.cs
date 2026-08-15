@@ -132,28 +132,21 @@ public static class DatabaseSeeder
                 "Indie")
         };
 
-        // Give different tracks different statuses.
+        // Tracks that were submitted but never sent anywhere. These stay
+        // Submitted: with no delivery, there is nothing to call distributed.
         tracks[0].Submit();
-        tracks[1].Submit();
-        tracks[1].MarkAsDistributed();
-
-        tracks[2].Submit();
-        tracks[2].MarkAsDistributed();
-
         tracks[3].Submit();
-
-        tracks[4].Submit();
-        tracks[4].MarkAsDistributed();
-
-        tracks[6].Submit();
-        tracks[6].MarkAsDistributed();
-
         tracks[8].Submit();
 
         await context.Tracks.AddRangeAsync(tracks);
 
+        // Saved before any delivery is added, because a TrackDistribution
+        // needs its track's key.
         await context.SaveChangesAsync();
 
+        // Deliveries. AddDistribution moves a Draft to Submitted on its own,
+        // so the tracks below need no separate Submit() call.
+        //
         // Track 2 → Spotify + Apple Music + YouTube
         tracks[1].AddDistribution(spotify.Id);
         tracks[1].AddDistribution(appleMusic.Id);
@@ -174,25 +167,56 @@ public static class DatabaseSeeder
 
         await context.SaveChangesAsync();
 
-        // Give distributions different statuses.
-        var distributions =
-            await context.TrackDistributions.ToListAsync();
+        // What each DSP came back with. Anything not named here stays Pending,
+        // which is what a delivery looks like before a DSP has answered.
+        SetDeliveryStatus(tracks[1], spotify.Id, DistributionStatus.Live);
+        SetDeliveryStatus(tracks[1], appleMusic.Id, DistributionStatus.Live);
+        SetDeliveryStatus(tracks[1], youtube.Id, DistributionStatus.Rejected);
 
-        if (distributions.Count >= 3)
-        {
-            distributions[0].MarkLive();
-            distributions[1].MarkLive();
-            distributions[2].Reject();
-        }
+        SetDeliveryStatus(tracks[2], spotify.Id, DistributionStatus.Live);
+        SetDeliveryStatus(tracks[2], appleMusic.Id, DistributionStatus.Live);
 
-        if (distributions.Count >= 6)
-        {
-            distributions[3].MarkLive();
-            distributions[4].MarkLive();
-            distributions[5].Reject();
-        }
+        SetDeliveryStatus(tracks[4], spotify.Id, DistributionStatus.Rejected);
+
+        // Only now can these be called distributed - each has at least one
+        // delivery that is Pending or Live, which is what the status asserts.
+        tracks[1].UpdateStatus(TrackStatus.Distributed);
+        tracks[2].UpdateStatus(TrackStatus.Distributed);
+        tracks[4].UpdateStatus(TrackStatus.Distributed);
+        tracks[6].UpdateStatus(TrackStatus.Distributed);
 
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Records a DSP's verdict on one delivery. Addressed by DSP rather than by
+    /// position in a flat list, so that reordering the seed data above cannot
+    /// silently move a rejection onto a different track.
+    /// </summary>
+    private static void SetDeliveryStatus(
+        Track track,
+        int dspId,
+        DistributionStatus status)
+    {
+        var delivery = track.Distributions
+            .Single(d => d.DspId == dspId);
+
+        switch (status)
+        {
+            case DistributionStatus.Live:
+                delivery.MarkLive();
+                break;
+
+            case DistributionStatus.Rejected:
+                delivery.Reject();
+                break;
+
+            case DistributionStatus.Pending:
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(status));
+        }
     }
 
     /// <summary>

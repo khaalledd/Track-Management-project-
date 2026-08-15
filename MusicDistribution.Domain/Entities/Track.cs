@@ -60,17 +60,6 @@ public class Track
         Status = TrackStatus.Submitted;
     }
 
-    public void MarkAsDistributed()
-    {
-        if (Status != TrackStatus.Submitted)
-        {
-            throw new DomainException(
-                "Only submitted tracks can be distributed.");
-        }
-
-        Status = TrackStatus.Distributed;
-    }
-
     /// <summary>
     /// Queues a delivery of this track to a DSP.
     /// A draft moves to <see cref="TrackStatus.Submitted"/> as a side effect:
