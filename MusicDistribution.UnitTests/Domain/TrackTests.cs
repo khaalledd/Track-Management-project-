@@ -165,10 +165,79 @@ public class TrackTests
 
         if (target == TrackStatus.Distributed)
         {
+            // A delivery has to exist before the track can claim to be
+            // distributed; this used to be reachable with none.
+            track.AddDistribution(dspId: 1);
             track.UpdateStatus(TrackStatus.Distributed);
         }
 
         Assert.Equal(target, track.Status);
+    }
+
+    // "Distributed" asserts the track reached a DSP. These four cases are the
+    // whole rule: nothing sent, everything refused, or something in flight.
+    [Fact]
+    public void A_submitted_track_with_no_deliveries_cannot_be_marked_distributed()
+    {
+        var track = NewTrack();
+        track.UpdateStatus(TrackStatus.Submitted);
+
+        var exception = Assert.Throws<DomainException>(
+            () => track.UpdateStatus(TrackStatus.Distributed));
+
+        Assert.Contains("pending or live", exception.Message);
+        Assert.Equal(TrackStatus.Submitted, track.Status);
+    }
+
+    [Fact]
+    public void A_track_whose_only_delivery_was_rejected_cannot_be_marked_distributed()
+    {
+        var track = NewTrack();
+        track.AddDistribution(dspId: 1);
+        track.Distributions.Single().Reject();
+
+        var exception = Assert.Throws<DomainException>(
+            () => track.UpdateStatus(TrackStatus.Distributed));
+
+        Assert.Contains("pending or live", exception.Message);
+        Assert.Equal(TrackStatus.Submitted, track.Status);
+    }
+
+    [Fact]
+    public void A_pending_delivery_is_enough_to_be_marked_distributed()
+    {
+        var track = NewTrack();
+        track.AddDistribution(dspId: 1);
+
+        track.UpdateStatus(TrackStatus.Distributed);
+
+        Assert.Equal(TrackStatus.Distributed, track.Status);
+    }
+
+    [Fact]
+    public void A_live_delivery_is_enough_to_be_marked_distributed()
+    {
+        var track = NewTrack();
+        track.AddDistribution(dspId: 1);
+        track.Distributions.Single().MarkLive();
+
+        track.UpdateStatus(TrackStatus.Distributed);
+
+        Assert.Equal(TrackStatus.Distributed, track.Status);
+    }
+
+    [Fact]
+    public void One_surviving_delivery_among_rejected_ones_is_enough()
+    {
+        var track = NewTrack();
+        track.AddDistribution(dspId: 1);
+        track.AddDistribution(dspId: 2);
+
+        track.Distributions.First().Reject();
+
+        track.UpdateStatus(TrackStatus.Distributed);
+
+        Assert.Equal(TrackStatus.Distributed, track.Status);
     }
 
     [Fact]

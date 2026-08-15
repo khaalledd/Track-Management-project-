@@ -110,6 +110,22 @@ public class Track
                 "A draft track must be submitted first.");
         }
 
+        // "Distributed" is a claim about the outside world: it says the track
+        // reached a DSP. A track with no deliveries, or whose only deliveries
+        // were rejected, has reached nobody - so the status would be a lie.
+        var hasValidDistribution = _distributions.Any(
+            d => d.Status == DistributionStatus.Pending ||
+                 d.Status == DistributionStatus.Live);
+
+        if (Status == TrackStatus.Submitted &&
+            newStatus == TrackStatus.Distributed &&
+            !hasValidDistribution)
+        {
+            throw new DomainException(
+                "A track must have at least one pending or live distribution " +
+                "before it can be marked as distributed.");
+        }
+
         if (Status == TrackStatus.Distributed &&
             newStatus != TrackStatus.Distributed)
         {

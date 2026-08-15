@@ -43,6 +43,16 @@ A browser-based client is expected to call the API from `http://localhost:5173` 
 
 `Track.Status` and `TrackDistribution.Status` are intentionally separate: a track can be `Submitted` while individual DSP distributions are independently `Pending`, `Live`, or `Rejected`. Sending a track to a DSP (`/distribute`) is itself what "submitting" a `Draft` track means, so a `Draft` track moves to `Submitted` automatically as a side effect of its first distribution — no separate status call is required first.
 
+`Distributed` is a claim about the outside world — it says the track actually reached a DSP — so it is guarded rather than freely settable:
+
+```
+Submitted ──┬── no deliveries ─────────────────── 409
+            ├── every delivery Rejected ───────── 409
+            └── ≥1 delivery Pending or Live ───── Distributed
+```
+
+Without that guard the status could be set on a track that had been sent nowhere, or whose every delivery had been refused — a record saying the release is live when nothing is.
+
 ## Endpoints
 
 | Method | Route | Auth | Description |
@@ -109,10 +119,10 @@ dotnet user-secrets set "Jwt:Key" "<a long random value>" --project MusicDistrib
 dotnet test
 ```
 
-78 tests, all green.
+91 tests, all green.
 
-**46 unit tests** covering the release lifecycle on the `Track` aggregate, `UserAccount` invariants, `AuthService` against fakes, and the request validators.
+**51 unit tests** covering the release lifecycle on the `Track` aggregate, `UserAccount` invariants, `AuthService` against fakes, and the request validators.
 
-**32 integration tests** running the real application through `WebApplicationFactory` — the real middleware, authentication handler and authorization policies — against a throwaway SQLite file per test class. These cover what unit tests cannot: that an anonymous write is a `401` and a `Viewer` write is a `403`, that a problem document is served as `application/problem+json` with a `traceId`, that a `Location` header actually resolves, and that consecutive pages do not repeat rows.
+**40 integration tests** running the real application through `WebApplicationFactory` — the real middleware, authentication handler and authorization policies — against a throwaway SQLite file per test class. These cover what unit tests cannot: that an anonymous write is a `401` and a `Viewer` write is a `403`, that a problem document is served as `application/problem+json` with a `traceId`, that a `Location` header actually resolves, and that consecutive pages do not repeat rows.
 
 Every bug fixed in this repository has a regression test: the list endpoint reporting no distributions, a draft being rejected for distribution, the `Location` header pointing at the wrong action, and a partial delivery surviving a rejected request.
