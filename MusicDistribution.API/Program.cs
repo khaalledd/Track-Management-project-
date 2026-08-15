@@ -5,6 +5,7 @@ using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using MusicDistribution.API;
 using MusicDistribution.API.Middleware;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Application.Services;
@@ -37,6 +38,23 @@ builder.Services.AddValidatorsFromAssemblyContaining<
     CreateArtistRequestValidator>();
 
 builder.Services.AddFluentValidationAutoValidation();
+
+// Origins are configuration, not code: a browser client on a different port
+// cannot call this API at all without being named here. AllowAnyOrigin is
+// deliberately not used - it cannot be combined with credentials, and it
+// would let any site on the internet drive the API with a user's token.
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(CorsPolicies.SpaClient, policy =>
+        policy
+            .WithOrigins(allowedOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -75,9 +93,13 @@ using (var scope = app.Services.CreateScope())
     await DatabaseSeeder.SeedAsync(context);
 }
 
+// The exception handler goes first so that anything thrown further down the
+// pipeline still comes back as a problem document rather than an empty 500.
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 app.UseHttpsRedirection();
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseCors(CorsPolicies.SpaClient);
 
 app.UseAuthentication();
 
