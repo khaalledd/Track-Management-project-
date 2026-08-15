@@ -46,8 +46,14 @@ public class TrackRepository : ITrackRepository
 
         if (!string.IsNullOrWhiteSpace(genre))
         {
+            // SQLite compares TEXT case-sensitively by default, where SQL
+            // Server's default collation does not. Without this, ?genre=pop
+            // silently stops matching "Pop" - the filter returns an empty
+            // list rather than an error, which is the worst way to fail.
+            var normalisedGenre = genre.Trim().ToLower();
+
             query = query.Where(t =>
-                t.Genre == genre);
+                t.Genre.ToLower() == normalisedGenre);
         }
 
         if (status.HasValue)
