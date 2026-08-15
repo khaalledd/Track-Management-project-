@@ -1,0 +1,177 @@
+<header class="page-head">
+  <div class="titles">
+    <h1 class="headline-md">Tracks</h1>
+    <p class="muted">Manage your catalogue and distribution status.</p>
+  </div>
+
+  @if (auth.isAdmin()) {
+    <button type="button" class="btn btn-primary" (click)="showAdd.set(true)">
+      <app-icon name="plus" [size]="17" /> Add track
+    </button>
+  }
+</header>
+
+<section class="toolbar" aria-label="Filters">
+  <div class="segmented" role="group" aria-label="Filter by status">
+    <button
+      type="button"
+      [class.on]="status() === ''"
+      [attr.aria-pressed]="status() === ''"
+      (click)="setFilter('status', '')"
+    >
+      All
+    </button>
+
+    @for (option of statuses; track option) {
+      <button
+        type="button"
+        [class.on]="status() === option"
+        [attr.aria-pressed]="status() === option"
+        (click)="setFilter('status', option)"
+      >
+        {{ option }}
+      </button>
+    }
+  </div>
+
+  <div class="selects">
+    <label class="sr-only" for="genre">Genre</label>
+    <select
+      id="genre"
+      class="select"
+      [value]="genre()"
+      (change)="setFilter('genre', $any($event.target).value)"
+    >
+      <option value="">All genres</option>
+      @for (option of genres(); track option) {
+        <option [value]="option">{{ option }}</option>
+      }
+    </select>
+
+    <label class="sr-only" for="artist">Artist</label>
+    <select
+      id="artist"
+      class="select"
+      [value]="artistId() ?? ''"
+      (change)="setFilter('artistId', $any($event.target).value)"
+    >
+      <option value="">All artists</option>
+      @for (option of artists(); track option.id) {
+        <option [value]="option.id">{{ option.name }}</option>
+      }
+    </select>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">
+        <app-icon name="close" [size]="15" /> Clear
+      </button>
+    }
+  </div>
+</section>
+
+<app-error-notice [error]="error()" />
+
+<div class="card table-wrap" aria-live="polite">
+  @if (loading()) {
+    <div class="skeletons">
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <div class="srow">
+          <div class="skeleton" style="width: 40px; height: 40px"></div>
+          <div class="skeleton" style="height: 12px; width: 34%"></div>
+          <div class="skeleton" style="height: 12px; width: 18%"></div>
+          <div class="skeleton" style="height: 12px; width: 12%"></div>
+        </div>
+      }
+    </div>
+  } @else if (result(); as page) {
+    @if (page.items.length === 0) {
+      <app-empty-state
+        icon="search"
+        title="No tracks match these filters"
+        hint="Nothing in the catalogue matches the current status, genre and artist together."
+      >
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="clearFilters()">
+            Clear filters
+          </button>
+        }
+      </app-empty-state>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Track</th>
+            <th scope="col">Artist</th>
+            <th scope="col">Genre</th>
+            <th scope="col">Release date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Distribution</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (track of page.items; track track.id) {
+            <tr>
+              <td data-label="Track">
+                <a class="track" [routerLink]="['/tracks', track.id]">
+                  <app-artwork [seed]="track.isrc" [size]="40" />
+                  <span class="track-text">
+                    <span class="track-title">{{ track.title }}</span>
+                    <span class="muted mono">{{ formatIsrc(track.isrc) }}</span>
+                  </span>
+                </a>
+              </td>
+              <td data-label="Artist">{{ track.artistName }}</td>
+              <td data-label="Genre"><span class="genre">{{ track.genre }}</span></td>
+              <td data-label="Release date" class="nowrap">{{ formatDate(track.releaseDate) }}</td>
+              <td data-label="Status"><app-status-badge [status]="track.status" /></td>
+              <td data-label="Distribution">
+                <span [class.muted]="track.distributionCount === 0">
+                  {{ trackCount(track.distributionCount) }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>
+
+@if (result(); as page) {
+  @if (!loading() && page.totalCount > 0) {
+    <footer class="pager">
+      @if (range(); as r) {
+        <p class="muted">Showing {{ r.from }} to {{ r.to }} of {{ r.of }} tracks</p>
+      }
+
+      @if (page.totalPages > 1) {
+        <nav class="pages" aria-label="Pagination">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="!page.hasPreviousPage"
+            (click)="goToPage(page.page - 1)"
+          >
+            <app-icon name="chevron-left" [size]="15" /> Prev
+          </button>
+
+          <span class="muted label-md">Page {{ page.page }} of {{ page.totalPages }}</span>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="!page.hasNextPage"
+            (click)="goToPage(page.page + 1)"
+          >
+            Next <app-icon name="chevron-right" [size]="15" />
+          </button>
+        </nav>
+      }
+    </footer>
+  }
+}
+
+@if (showAdd()) {
+  <app-add-track-dialog (closed)="showAdd.set(false)" (created)="onCreated()" />
+}

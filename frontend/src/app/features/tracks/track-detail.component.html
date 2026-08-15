@@ -1,0 +1,186 @@
+<a class="back" routerLink="/tracks">
+  <app-icon name="arrow-left" [size]="17" /> Back to tracks
+</a>
+
+@if (loading()) {
+  <div class="hero card card-pad">
+    <div class="skeleton" style="width: 96px; height: 96px; border-radius: 8px"></div>
+    <div class="hero-skel">
+      <div class="skeleton" style="height: 28px; width: 260px"></div>
+      <div class="skeleton" style="height: 14px; width: 160px"></div>
+      <div class="skeleton" style="height: 22px; width: 110px"></div>
+    </div>
+  </div>
+} @else if (error(); as e) {
+  <app-error-notice [error]="e" />
+  <a class="btn btn-secondary back-btn" routerLink="/tracks">Back to tracks</a>
+} @else if (track(); as t) {
+  <header class="hero card card-pad">
+    <app-artwork [seed]="t.isrc" [size]="96" />
+
+    <div class="hero-text">
+      <h1 class="headline-lg">{{ t.title }}</h1>
+      <p class="artist title-lg muted">{{ t.artistName }}</p>
+
+      <div class="hero-status">
+        <app-status-badge [status]="t.status" />
+        <span class="muted">
+          @switch (t.status) {
+            @case ('Distributed') { Delivered to digital service providers. }
+            @case ('Submitted') { Queued for delivery. }
+            @default { Not yet sent anywhere. }
+          }
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="columns">
+    <!-- ------------------------------------------------------------------ -->
+    <section class="card card-pad">
+      <h2 class="section-head headline-sm">
+        <app-icon name="info" [size]="19" /> Track information
+      </h2>
+
+      <dl class="meta">
+        <div>
+          <dt class="label-sm">Title</dt>
+          <dd>{{ t.title }}</dd>
+        </div>
+        <div>
+          <dt class="label-sm">Artist</dt>
+          <dd>{{ t.artistName }}</dd>
+        </div>
+        <div>
+          <dt class="label-sm">ISRC</dt>
+          <dd><span class="isrc mono">{{ formatIsrc(t.isrc) }}</span></dd>
+        </div>
+        <div>
+          <dt class="label-sm">Genre</dt>
+          <dd>{{ t.genre }}</dd>
+        </div>
+        <div>
+          <dt class="label-sm">Release date</dt>
+          <dd>{{ formatDate(t.releaseDate) }}</dd>
+        </div>
+        <div>
+          <dt class="label-sm">Current status</dt>
+          <dd><app-status-badge [status]="t.status" /></dd>
+        </div>
+      </dl>
+
+      <div class="divider"></div>
+
+      <h3 class="label-sm">Lifecycle</h3>
+
+      @if (!auth.isSignedIn()) {
+        <p class="muted note">Sign in as an administrator to move this track through its lifecycle.</p>
+      } @else if (!auth.isAdmin()) {
+        <p class="muted note">
+          Your role ({{ auth.role() }}) can read the catalogue but not change it. The API answers
+          these actions with 403.
+        </p>
+      } @else if (transitions().length > 0) {
+        <div class="btn-row">
+          @for (transition of transitions(); track transition.to) {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy()"
+              (click)="changeStatus(transition.to)"
+            >
+              {{ busy() ? 'Working…' : transition.label }}
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="muted note">{{ statusHint() }}</p>
+      }
+    </section>
+
+    <!-- ------------------------------------------------------------------ -->
+    <section class="card card-pad">
+      <h2 class="section-head headline-sm">
+        <app-icon name="share" [size]="19" /> Distribution
+      </h2>
+
+      <div class="overall">
+        <span class="muted">Overall status</span>
+        <strong>
+          @if (t.distributions.length === 0) {
+            Not delivered
+          } @else {
+            {{ liveCount() }} of {{ t.distributions.length }} DSPs live
+          }
+        </strong>
+      </div>
+
+      @if (t.distributions.length === 0) {
+        <app-empty-state
+          icon="share"
+          title="Not sent to any DSP yet"
+          hint="Deliveries appear here once the track is submitted to a service."
+        />
+      } @else {
+        <ul class="deliveries">
+          @for (delivery of t.distributions; track delivery.dspId) {
+            <li>
+              <app-dsp-mark [name]="delivery.dspName" [size]="22" />
+
+              <div class="delivery-text">
+                <span class="dsp-name">{{ delivery.dspName }}</span>
+                <span class="muted submitted">Submitted {{ formatDate(delivery.submittedAt) }}</span>
+              </div>
+
+              <app-status-badge [status]="delivery.status" />
+            </li>
+          }
+        </ul>
+      }
+
+      @if (auth.isAdmin()) {
+        <div class="divider"></div>
+
+        <h3 class="label-sm">Send to a DSP</h3>
+
+        @if (availableDsps().length === 0) {
+          <p class="muted note">Already delivered to every DSP the API knows about.</p>
+        } @else {
+          <div class="dsp-picker">
+            @for (dsp of availableDsps(); track dsp.id) {
+              <label class="dsp-option" [class.on]="selected().has(dsp.id)">
+                <input
+                  type="checkbox"
+                  [checked]="selected().has(dsp.id)"
+                  [disabled]="busy()"
+                  (change)="toggleDsp(dsp.id)"
+                />
+                <app-dsp-mark [name]="dsp.name" [size]="18" />
+                <span>{{ dsp.name }}</span>
+              </label>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-primary send"
+            [disabled]="busy() || selected().size === 0"
+            (click)="distribute()"
+          >
+            @if (busy()) {
+              Sending…
+            } @else if (selected().size === 0) {
+              Select a DSP
+            } @else {
+              Send to {{ selected().size }} DSP{{ selected().size === 1 ? '' : 's' }}
+            }
+          </button>
+        }
+      }
+    </section>
+  </div>
+
+  <div class="action-error" aria-live="polite">
+    <app-error-notice [error]="actionError()" />
+  </div>
+}
