@@ -18,7 +18,7 @@ public class TracksController : ControllerBase
         _trackService = trackService;
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
     [HttpPost]
     public async Task<ActionResult<TrackResponse>> Create(
         CreateTrackRequest request)
@@ -62,7 +62,7 @@ public class TracksController : ControllerBase
         return Ok(track);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
     [HttpPatch("{id:int}/status")]
     public async Task<ActionResult<TrackResponse>> UpdateStatus(
         int id,
@@ -75,7 +75,7 @@ public class TracksController : ControllerBase
         return Ok(track);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
     [HttpPost("{id:int}/distribute")]
     public async Task<ActionResult<TrackResponse>> Distribute(
         int id,

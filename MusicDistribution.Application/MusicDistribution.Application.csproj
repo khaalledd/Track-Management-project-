@@ -5,11 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- No JWT or configuration packages here on purpose: token signing and
+         settings binding are infrastructure concerns, reached through the
+         interfaces in Interfaces/ rather than referenced directly. -->
     <PackageReference Include="FluentValidation" Version="12.1.1" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.11" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
   </ItemGroup>
 
   <PropertyGroup>

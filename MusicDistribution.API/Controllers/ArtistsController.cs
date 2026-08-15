@@ -17,7 +17,7 @@ public class ArtistsController : ControllerBase
         _artistService = artistService;
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthorizationPolicies.RequireAdmin)]
     [HttpPost]
     public async Task<ActionResult<ArtistResponse>> Create(
         CreateArtistRequest request)

@@ -1,73 +1,51 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using MusicDistribution.Application.DTOs.Auth;
+using MusicDistribution.Application.Interfaces;
 
 namespace MusicDistribution.Application.Services;
 
 public class AuthService : IAuthService
 {
-    private readonly IConfiguration _configuration;
+    private readonly IUserAccountRepository _userAccountRepository;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly IAccessTokenGenerator _accessTokenGenerator;
 
-    public AuthService(IConfiguration configuration)
+    public AuthService(
+        IUserAccountRepository userAccountRepository,
+        IPasswordHasher passwordHasher,
+        IAccessTokenGenerator accessTokenGenerator)
     {
-        _configuration = configuration;
+        _userAccountRepository = userAccountRepository;
+        _passwordHasher = passwordHasher;
+        _accessTokenGenerator = accessTokenGenerator;
     }
 
-    public Task<LoginResponse?> LoginAsync(
+    public async Task<LoginResponse?> LoginAsync(
         LoginRequest request)
     {
-        // Demo credentials for the assignment.
-        if (request.Email != "admin@example.com" ||
-            request.Password != "Password123!")
+        var user = await _userAccountRepository.GetByEmailAsync(
+            request.Email);
+
+        // A missing account and a wrong password produce the same null result
+        // on purpose. Telling the caller which one it was hands an attacker a
+        // way to enumerate valid email addresses.
+        if (user == null)
         {
-            return Task.FromResult<LoginResponse?>(null);
+            return null;
         }
 
-        var expiresAt = DateTime.UtcNow.AddMinutes(
-            _configuration.GetValue<int>("Jwt:ExpiresMinutes"));
-
-        var claims = new List<Claim>
+        if (!_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            new Claim(
-                ClaimTypes.NameIdentifier,
-                "1"),
+            return null;
+        }
 
-            new Claim(
-                ClaimTypes.Email,
-                request.Email),
+        var (token, expiresAt) = _accessTokenGenerator.Generate(user);
 
-            new Claim(
-                ClaimTypes.Role,
-                "Admin")
+        return new LoginResponse
+        {
+            Token = token,
+            ExpiresAt = expiresAt,
+            Email = user.Email,
+            Role = user.Role
         };
-
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(
-                _configuration["Jwt:Key"]!));
-
-        var credentials = new SigningCredentials(
-            key,
-            SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: expiresAt,
-            signingCredentials: credentials);
-
-        var tokenString =
-            new JwtSecurityTokenHandler()
-                .WriteToken(token);
-
-        return Task.FromResult<LoginResponse?>(
-            new LoginResponse
-            {
-                Token = tokenString,
-                ExpiresAt = expiresAt
-            });
     }
 }

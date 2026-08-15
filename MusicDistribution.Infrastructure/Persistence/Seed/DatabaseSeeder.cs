@@ -1,15 +1,21 @@
 using Microsoft.EntityFrameworkCore;
+using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Domain.Enums;
+using MusicDistribution.Domain.Identity;
 
 namespace MusicDistribution.Infrastructure.Persistence.Seed;
 
 public static class DatabaseSeeder
 {
-    public static async Task SeedAsync(AppDbContext context)
+    public static async Task SeedAsync(
+        AppDbContext context,
+        IPasswordHasher passwordHasher)
     {
         // Make sure the database exists and migrations are applied.
         await context.Database.MigrateAsync();
+
+        await SeedUsersAsync(context, passwordHasher);
 
         // Don't seed twice.
         if (await context.Artists.AnyAsync())
@@ -185,6 +191,40 @@ public static class DatabaseSeeder
             distributions[4].MarkLive();
             distributions[5].Reject();
         }
+
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Seeds the two demo logins. Passwords are hashed here exactly as they
+    /// would be on registration - the seeder has no privileged path that
+    /// stores anything in plain text.
+    /// </summary>
+    private static async Task SeedUsersAsync(
+        AppDbContext context,
+        IPasswordHasher passwordHasher)
+    {
+        if (await context.UserAccounts.AnyAsync())
+        {
+            return;
+        }
+
+        var users = new List<UserAccount>
+        {
+            new UserAccount(
+                "admin@musicdistribution.local",
+                passwordHasher.Hash("Admin#2026"),
+                Roles.Admin),
+
+            // Exists so the Admin policy is demonstrably enforced: this
+            // account authenticates fine and is still refused the writes.
+            new UserAccount(
+                "viewer@musicdistribution.local",
+                passwordHasher.Hash("Viewer#2026"),
+                Roles.Viewer)
+        };
+
+        await context.UserAccounts.AddRangeAsync(users);
 
         await context.SaveChangesAsync();
     }

@@ -11,7 +11,7 @@ MusicDistribution.Domain           → Entities and business rules (no external 
 MusicDistribution.Infrastructure   → EF Core, repositories, migrations, seeding
 ```
 
-Dependencies point inward: `API → Application → Domain`, with `Infrastructure` implementing interfaces defined in `Application`. Domain has no reference to EF Core, SQL Server, or ASP.NET Core.
+Dependencies point inward: `API → Application → Domain`, with `Infrastructure` implementing interfaces defined in `Application`. Domain has no reference to EF Core, the database provider, or ASP.NET Core.
 
 ## Running the project
 

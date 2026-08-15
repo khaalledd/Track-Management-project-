@@ -4,15 +4,18 @@ using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MusicDistribution.API;
 using MusicDistribution.API.Middleware;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Application.Services;
 using MusicDistribution.Application.Validators;
+using MusicDistribution.Domain.Identity;
 using MusicDistribution.Infrastructure.Persistence;
 using MusicDistribution.Infrastructure.Persistence.Seed;
 using MusicDistribution.Infrastructure.Repositories;
+using MusicDistribution.Infrastructure.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,10 +32,20 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IArtistRepository, ArtistRepository>();
 builder.Services.AddScoped<ITrackRepository, TrackRepository>();
 builder.Services.AddScoped<IDspRepository, DspRepository>();
+builder.Services.AddScoped<IUserAccountRepository, UserAccountRepository>();
 
 builder.Services.AddScoped<IArtistService, ArtistService>();
 builder.Services.AddScoped<ITrackService, TrackService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+builder.Services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
+
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateOnStart();
+
+builder.Services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<
     CreateArtistRequestValidator>();
@@ -64,6 +77,10 @@ builder.Services
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
+            // Pin the algorithm. Without this, a token is accepted on the
+            // strength of its "alg" header, which is attacker-controlled.
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+
             ValidateIssuerSigningKey = true,
 
             IssuerSigningKey = new SymmetricSecurityKey(
@@ -81,7 +98,16 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+// The Admin role was being written into the token but never checked, so any
+// authenticated caller could distribute a track. Every write now goes through
+// this policy instead of a bare [Authorize].
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.RequireAdmin, policy =>
+        policy
+            .RequireAuthenticatedUser()
+            .RequireRole(Roles.Admin));
+});
 
 var app = builder.Build();
 
@@ -90,7 +116,10 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider
         .GetRequiredService<AppDbContext>();
 
-    await DatabaseSeeder.SeedAsync(context);
+    var passwordHasher = scope.ServiceProvider
+        .GetRequiredService<IPasswordHasher>();
+
+    await DatabaseSeeder.SeedAsync(context, passwordHasher);
 }
 
 // The exception handler goes first so that anything thrown further down the

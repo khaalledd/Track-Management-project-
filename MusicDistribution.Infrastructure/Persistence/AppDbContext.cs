@@ -19,6 +19,8 @@ public class AppDbContext : DbContext
     public DbSet<TrackDistribution> TrackDistributions
         => Set<TrackDistribution>();
 
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
