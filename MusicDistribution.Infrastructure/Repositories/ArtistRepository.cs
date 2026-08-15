@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Infrastructure.Persistence;
@@ -19,12 +20,21 @@ public class ArtistRepository : IArtistRepository
         await _context.Artists.AddAsync(artist);
     }
 
-    public async Task<List<Artist>> GetAllAsync()
+    public async Task<(List<Artist> Items, int TotalCount)> GetPageAsync(
+        PaginationQuery pagination)
     {
-        return await _context.Artists
-            .AsNoTracking()
+        var query = _context.Artists.AsNoTracking();
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
             .OrderBy(a => a.Name)
+            .ThenBy(a => a.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
             .ToListAsync();
+
+        return (items, totalCount);
     }
 
     public async Task<Artist?> GetByIdAsync(int id)

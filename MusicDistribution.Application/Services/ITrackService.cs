@@ -1,3 +1,4 @@
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Domain.Enums;
 
@@ -8,10 +9,11 @@ public interface ITrackService
     Task<TrackResponse> CreateAsync(
         CreateTrackRequest request);
 
-    Task<List<TrackListItemResponse>> GetAllAsync(
+    Task<PagedResult<TrackListItemResponse>> GetAllAsync(
         int? artistId,
         string? genre,
-        TrackStatus? status);
+        TrackStatus? status,
+        PaginationQuery pagination);
 
     Task<TrackResponse?> GetByIdAsync(int id);
 

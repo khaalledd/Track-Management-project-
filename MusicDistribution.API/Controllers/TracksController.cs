@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Application.Services;
 using MusicDistribution.Domain.Enums;
@@ -32,15 +33,17 @@ public class TracksController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<TrackListItemResponse>>> GetAll(
+    public async Task<ActionResult<PagedResult<TrackListItemResponse>>> GetAll(
         [FromQuery] int? artistId,
         [FromQuery] string? genre,
-        [FromQuery] TrackStatus? status)
+        [FromQuery] TrackStatus? status,
+        [FromQuery] PaginationQuery? pagination = null)
     {
         var tracks = await _trackService.GetAllAsync(
             artistId,
             genre,
-            status);
+            status,
+            pagination ?? new PaginationQuery());
 
         return Ok(tracks);
     }

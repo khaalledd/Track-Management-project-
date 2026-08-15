@@ -1,3 +1,4 @@
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Domain.Enums;
@@ -16,10 +17,11 @@ public interface ITrackRepository
     /// and loading the distribution rows to count them in memory would pull
     /// the whole delivery table across for a page of results.
     /// </summary>
-    Task<List<TrackListItemResponse>> GetSummariesAsync(
+    Task<PagedResult<TrackListItemResponse>> GetSummariesAsync(
         int? artistId,
         string? genre,
-        TrackStatus? status);
+        TrackStatus? status,
+        PaginationQuery pagination);
 
     Task<bool> IsrcExistsAsync(string isrc);
 

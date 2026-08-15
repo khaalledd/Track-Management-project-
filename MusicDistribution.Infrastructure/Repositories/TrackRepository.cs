@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
@@ -30,10 +31,11 @@ public class TrackRepository : ITrackRepository
             .FirstOrDefaultAsync(t => t.Id == id);
     }
 
-    public async Task<List<TrackListItemResponse>> GetSummariesAsync(
+    public async Task<PagedResult<TrackListItemResponse>> GetSummariesAsync(
         int? artistId,
         string? genre,
-        TrackStatus? status)
+        TrackStatus? status,
+        PaginationQuery pagination)
     {
         IQueryable<Track> query = _context.Tracks
             .AsNoTracking();
@@ -62,10 +64,19 @@ public class TrackRepository : ITrackRepository
                 t.Status == status.Value);
         }
 
-        // Projecting straight to the response means the distribution count
-        // is a COUNT in SQL, and no Include is needed for the artist name.
-        return await query
+        // Counted before paging so TotalCount reflects the filter rather than
+        // the page, and counted on the filtered query so it stays a COUNT in
+        // SQL instead of materialising the rows.
+        var totalCount = await query.CountAsync();
+
+        // Ordering by title alone is not a total order - two tracks can share
+        // one - and a non-deterministic order makes rows shift between pages.
+        // Id breaks the tie.
+        var items = await query
             .OrderBy(t => t.Title)
+            .ThenBy(t => t.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
             .Select(t => new TrackListItemResponse
             {
                 Id = t.Id,
@@ -79,6 +90,14 @@ public class TrackRepository : ITrackRepository
                 DistributionCount = t.Distributions.Count
             })
             .ToListAsync();
+
+        return new PagedResult<TrackListItemResponse>
+        {
+            Items = items,
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        };
     }
 
     public async Task<bool> IsrcExistsAsync(string isrc)
