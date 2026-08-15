@@ -70,15 +70,15 @@ public class Track
         Status = TrackStatus.Distributed;
     }
 
+    /// <summary>
+    /// Queues a delivery of this track to a DSP.
+    /// A draft moves to <see cref="TrackStatus.Submitted"/> as a side effect:
+    /// sending a track to a DSP is what submitting it means, so requiring a
+    /// separate status change first would make the caller state the same
+    /// intent twice.
+    /// </summary>
     public void AddDistribution(int dspId)
     {
-        if (Status != TrackStatus.Submitted &&
-            Status != TrackStatus.Distributed)
-        {
-            throw new InvalidOperationException(
-                "Track must be submitted before distribution.");
-        }
-
         if (_distributions.Any(d => d.DspId == dspId))
         {
             throw new InvalidOperationException(
@@ -87,6 +87,11 @@ public class Track
 
         _distributions.Add(
             new TrackDistribution(Id, dspId));
+
+        if (Status == TrackStatus.Draft)
+        {
+            Status = TrackStatus.Submitted;
+        }
     }
 
     public void UpdateStatus(TrackStatus newStatus)
