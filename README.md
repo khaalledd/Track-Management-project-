@@ -10,6 +10,7 @@ MusicDistribution.Application      → Services, DTOs, validators, repository in
 MusicDistribution.Domain           → Entities and business rules (no external dependencies)
 MusicDistribution.Infrastructure   → EF Core, repositories, migrations, seeding, JWT, hashing
 MusicDistribution.UnitTests        → xUnit tests for the domain, services and validators
+MusicDistribution.IntegrationTests → End-to-end tests over the real HTTP pipeline
 ```
 
 Dependencies point inward: `API → Application → Domain`, with `Infrastructure` implementing interfaces defined in `Application`. Domain has no reference to EF Core, the database provider, or ASP.NET Core.
@@ -48,14 +49,36 @@ A browser-based client is expected to call the API from `http://localhost:5173` 
 |---|---|---|---|
 | POST | `/api/auth/login` | — | Exchange email and password for a JWT |
 | POST | `/api/artists` | Admin | Create an artist |
-| GET | `/api/artists` | — | List artists |
+| GET | `/api/artists` | — | List artists (paged) |
+| GET | `/api/artists/{id}` | — | Get one artist |
 | POST | `/api/tracks` | Admin | Create a track (`Draft` status) |
-| GET | `/api/tracks` | — | List tracks (summary shape, with distribution count), filterable by `artistId`, `genre`, `status` |
+| GET | `/api/tracks` | — | List tracks (paged summary shape, with distribution count), filterable by `artistId`, `genre`, `status` |
 | GET | `/api/tracks/{id}` | — | Get a track with full artist and per-DSP distribution details |
 | PATCH | `/api/tracks/{id}/status` | Admin | Transition track status |
 | POST | `/api/tracks/{id}/distribute` | Admin | Submit a track to one or more DSPs |
+| GET | `/api/dsps` | — | List DSPs — the ids `/distribute` expects |
 
-Validation (via FluentValidation, auto-run on model binding) and business-rule violations (via a global exception-handling middleware) are returned as RFC 9110-style `ProblemDetails` responses.
+### Paging
+
+The list endpoints take `page` and `pageSize` and return an envelope:
+
+```json
+{
+  "items": [ ... ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 10,
+  "totalPages": 1,
+  "hasPreviousPage": false,
+  "hasNextPage": false
+}
+```
+
+`totalCount` describes the filter, not the page. Out-of-range values are clamped rather than rejected — `pageSize` caps at 100, so no caller can pull the whole table in one request — and results are ordered by a tie-broken key so rows do not shift between pages.
+
+Validation (via FluentValidation, auto-run on model binding) and business-rule violations (via a global exception-handling middleware) are returned as `application/problem+json` `ProblemDetails` responses carrying a `traceId`.
+
+Only the domain's own refusals put their message in the response. `DomainException` marks a deliberate business-rule failure — "this track is already with that DSP" — and maps to `409`. Anything else reaching the middleware is a defect: the client gets fixed text plus the `traceId`, and the real exception goes to the log. Without that split, every internal `InvalidOperationException` that EF and LINQ throw would have been reported to the caller as a `409` carrying the framework's own message.
 
 In development the generated OpenAPI document is served at `/openapi/v1.json`, including the bearer security scheme.
 
@@ -86,4 +109,10 @@ dotnet user-secrets set "Jwt:Key" "<a long random value>" --project MusicDistrib
 dotnet test
 ```
 
-46 xUnit tests covering the release lifecycle on the `Track` aggregate, `UserAccount` invariants, `AuthService` against fakes, and the request validators. The two bugs fixed in this repository — the list endpoint reporting no distributions, and a draft being rejected for distribution — each have a regression test.
+78 tests, all green.
+
+**46 unit tests** covering the release lifecycle on the `Track` aggregate, `UserAccount` invariants, `AuthService` against fakes, and the request validators.
+
+**32 integration tests** running the real application through `WebApplicationFactory` — the real middleware, authentication handler and authorization policies — against a throwaway SQLite file per test class. These cover what unit tests cannot: that an anonymous write is a `401` and a `Viewer` write is a `403`, that a problem document is served as `application/problem+json` with a `traceId`, that a `Location` header actually resolves, and that consecutive pages do not repeat rows.
+
+Every bug fixed in this repository has a regression test: the list endpoint reporting no distributions, a draft being rejected for distribution, the `Location` header pointing at the wrong action, and a partial delivery surviving a rejected request.

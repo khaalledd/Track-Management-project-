@@ -3,5 +3,6 @@
   <Project Path="MusicDistribution.Application/MusicDistribution.Application.csproj" />
   <Project Path="MusicDistribution.Domain/MusicDistribution.Domain.csproj" />
   <Project Path="MusicDistribution.Infrastructure/MusicDistribution.Infrastructure.csproj" />
+  <Project Path="MusicDistribution.IntegrationTests/MusicDistribution.IntegrationTests.csproj" />
   <Project Path="MusicDistribution.UnitTests/MusicDistribution.UnitTests.csproj" />
 </Solution>

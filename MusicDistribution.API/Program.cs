@@ -40,6 +40,7 @@ builder.Services.AddScoped<IUserAccountRepository, UserAccountRepository>();
 
 builder.Services.AddScoped<IArtistService, ArtistService>();
 builder.Services.AddScoped<ITrackService, TrackService>();
+builder.Services.AddScoped<IDspService, DspService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
@@ -148,3 +149,10 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+/// <summary>
+/// Exposed so WebApplicationFactory&lt;Program&gt; can boot this application in
+/// the integration tests. Top-level statements generate an internal Program
+/// class, which the test host cannot reach.
+/// </summary>
+public partial class Program;
