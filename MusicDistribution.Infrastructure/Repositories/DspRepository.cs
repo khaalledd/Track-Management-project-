@@ -14,6 +14,14 @@ public class DspRepository : IDspRepository
         _context = context;
     }
 
+    public async Task<List<Dsp>> GetAllAsync()
+    {
+        return await _context.Dsps
+            .AsNoTracking()
+            .OrderBy(d => d.Name)
+            .ToListAsync();
+    }
+
     public async Task<List<Dsp>> GetByIdsAsync(List<int> ids)
     {
         return await _context.Dsps
