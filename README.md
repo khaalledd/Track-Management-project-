@@ -345,6 +345,17 @@ User Secrets, the `Jwt__Key` environment variable, or a secret store:
 dotnet user-secrets set "Jwt:Key" "<a long random value>" --project MusicDistribution.API
 ```
 
+> **Note on the committed development key**
+>
+> The JWT signing key in `appsettings.Development.json` is a **development-only
+> key**, included to make the assessment runnable immediately after cloning the
+> repository. It is not a real or production credential.
+>
+> Production deployments should provide the signing key through a secret
+> manager, environment configuration, or user-secrets, and **must not use the
+> committed development key**. No production configuration path depends on it —
+> `appsettings.json` contains no key and there is no fallback default in code.
+
 `JwtOptionsValidator` fails startup — rather than the first login — if the key is
 missing or shorter than 256 bits. There is no fallback default: a committed
 fallback secret is equivalent to no signature at all.
@@ -439,7 +450,12 @@ the document is a complete map of every endpoint and the shapes each accepts.
 dotnet test
 ```
 
-**90 tests, all green.**
+```
+Passed! - Failed: 0, Passed: 50, Skipped: 0, Total: 50 - MusicDistribution.UnitTests
+Passed! - Failed: 0, Passed: 40, Skipped: 0, Total: 40 - MusicDistribution.IntegrationTests
+```
+
+**90 tests · 90 passed · 0 failed · 0 skipped.**
 
 **50 unit tests** covering the release lifecycle on the `Track` aggregate,
 `UserAccount` invariants, `AuthService` against fakes, and the request validators.

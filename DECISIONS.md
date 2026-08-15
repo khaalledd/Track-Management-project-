@@ -8,49 +8,60 @@ Every rule described here is enforced in the domain and covered by a test.
 
 ---
 
-## Q1. What did AI generate, and what was written or modified by hand?
+## Q1. What did AI generate, and what did I write or modify myself?
 
-AI tools were used actively throughout this project, on both the backend and the
-Angular frontend. Nothing here was produced without AI assistance, and the answer
-below is limited to what the repository can actually evidence.
+AI tools were used extensively throughout this project. I used Claude as the
+primary coding agent to generate and modify a substantial portion of both the .NET
+backend and the Angular frontend.
 
-**The frontend** (`frontend/`) was implemented with AI assistance in a single
-working session, written against the API contract as it already existed. No
-backend endpoint, DTO, or rule was changed to accommodate it — where the design
-and the API disagreed, the UI changed (see *Departures from the reference design*
-in `frontend/README.md`). The visual system was ported from the supplied
-`stitch_sonicdistro_dashboard/` design spec rather than invented.
+The AI handled much of the initial implementation, including:
 
-**The backend** was also developed with AI assistance. What the commit history
-records is the *shape* of that work rather than a per-file authorship split:
+- Clean Architecture project structure
+- EF Core entities, configurations, repositories and services
+- API controllers and validation
+- JWT authentication/authorization
+- database migrations and seed data
+- Angular application structure and UI implementation
+- tests and supporting documentation
+
+My role was not limited to accepting generated code. I reviewed the
+implementation, made the architectural and product decisions, tested the
+application, investigated failures, and directed changes when behaviour did not
+match the requirements.
+
+In particular, I reviewed and drove fixes for:
+
+- incorrect distribution data returned by the track list
+- track status transition rules
+- JWT authorization and security configuration
+- CORS configuration
+- inconsistent API error responses
+- exception information leaking to clients
+- database portability
+- testing and verification issues
+- removal of a domain method that bypassed the track status invariant
+
+The final implementation therefore represents an AI-assisted development process
+with human review, testing, debugging, and decision-making rather than code
+written entirely by hand.
+
+### What the commit history evidences
+
+The history records the shape of that process rather than a per-file split:
 
 - One import commit — `b422576 chore: import the revision project as-is` —
   establishes the starting state.
-- Fifteen commits follow. Six of them are `fix:` commits, each correcting a
-  specific defect in the imported code: the list endpoint returning empty
-  distribution arrays, distributing a draft failing instead of submitting it,
-  exception messages leaking to callers, a `201 Location` header pointing at the
-  wrong resource, inconsistent 404 shapes, and a track being markable as
-  distributed with nothing actually delivered.
+- Six `fix:` commits follow, each correcting a specific defect in that code: the
+  list endpoint returning empty distribution arrays, distributing a draft failing
+  instead of submitting it, exception messages leaking to callers, a `201
+  Location` header pointing at the wrong resource, inconsistent 404 shapes, and a
+  track being markable as distributed with nothing actually delivered.
 - The rest add capability (`feat:`), tests (`test:`), or restructure
   (`refactor:`) — including removing `MarkAsDistributed()`, an unguarded second
   route into the `Distributed` state.
 
-That history is the honest evidence available: a generated starting point,
-followed by a review-and-correct cycle in which defects were found by reading the
-code and by writing tests that the original code did not have. Each `fix:` commit
-names a real behavioural defect, and each has a regression test.
-
-What the repository does **not** record is a line-by-line or percentage split
-between AI-generated and hand-written code, because that was never tracked as the
-work happened.
-
-> **[AUTHOR: replace this with the exact percentage/split before submission]**
->
-> State plainly what you generated, what you reviewed and corrected, and what you
-> wrote yourself. The reviewer is assessing judgement over the AI's output, and
-> the `fix:` history above is the strongest evidence of that judgement — but only
-> you can attribute it accurately.
+Each `fix:` commit names a real behavioural defect, and each has a regression
+test.
 
 ---
 
@@ -102,9 +113,21 @@ Reads stay anonymous — a catalogue browser has to render before anyone signs i
 `appsettings.Development.json`; every other environment must supply `Jwt:Key` via
 user-secrets, the `Jwt__Key` environment variable, or a secret store.
 
+> **On the key that *is* committed.** The JWT signing key in
+> `appsettings.Development.json` is a development-only key, included so the
+> assessment is runnable immediately after cloning the repository. It is not a
+> real credential and is used nowhere outside local development.
+>
+> Production deployments must provide the signing key through a secret
+> manager, environment configuration, or user-secrets, and must not use the
+> committed development key. Nothing in the production configuration path depends
+> on it: `appsettings.json` carries no key, there is no fallback default in code,
+> and the application refuses to start without one being supplied.
+
 There is deliberately **no fallback default**. A committed fallback secret is
 equivalent to no signature at all, because anyone with the repository can mint
-valid tokens.
+valid tokens — so the only key in the repository is one explicitly scoped to
+Development and documented as such.
 
 `JwtOptionsValidator` runs with `ValidateOnStart()` and fails the boot — not the
 first login — when the key is missing or under 256 bits. A key problem that only
@@ -313,7 +336,7 @@ Listed so the gaps read as decisions rather than oversights.
 
 ## D. Verification
 
-**90 backend tests, all green.**
+**90 backend tests · 90 passed · 0 failed · 0 skipped.**
 
 **50 unit tests** on the aggregate's lifecycle rules, `UserAccount` invariants,
 `AuthService` against hand-rolled fakes, and the validators.
