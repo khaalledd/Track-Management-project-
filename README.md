@@ -8,7 +8,8 @@ A Clean Architecture ASP.NET Core Web API for managing artists, tracks, and thei
 MusicDistribution.API             → Controllers, middleware, DI wiring, auth
 MusicDistribution.Application      → Services, DTOs, validators, repository interfaces
 MusicDistribution.Domain           → Entities and business rules (no external dependencies)
-MusicDistribution.Infrastructure   → EF Core, repositories, migrations, seeding
+MusicDistribution.Infrastructure   → EF Core, repositories, migrations, seeding, JWT, hashing
+MusicDistribution.UnitTests        → xUnit tests for the domain, services and validators
 ```
 
 Dependencies point inward: `API → Application → Domain`, with `Infrastructure` implementing interfaces defined in `Application`. Domain has no reference to EF Core, the database provider, or ASP.NET Core.
@@ -17,12 +18,15 @@ Dependencies point inward: `API → Application → Domain`, with `Infrastructur
 
 ```
 dotnet build
+dotnet run --project MusicDistribution.API
+```
 
+Migrations are applied on startup, so no separate database step is needed. To apply them by hand instead:
+
+```
 dotnet ef database update `
     --project MusicDistribution.Infrastructure `
     --startup-project MusicDistribution.API
-
-dotnet run --project MusicDistribution.API
 ```
 
 The database is SQLite, configured via `ConnectionStrings:DefaultConnection` in `MusicDistribution.API/appsettings.json` (a local `musicdistribution.db` file — no external database server required). On startup the app applies pending migrations and seeds sample artists, tracks, and DSPs automatically.
@@ -42,19 +46,44 @@ A browser-based client is expected to call the API from `http://localhost:5173` 
 
 | Method | Route | Auth | Description |
 |---|---|---|---|
-| POST | `/api/auth/login` | — | Issues a JWT for demo credentials |
-| POST | `/api/artists` | JWT | Create an artist |
+| POST | `/api/auth/login` | — | Exchange email and password for a JWT |
+| POST | `/api/artists` | Admin | Create an artist |
 | GET | `/api/artists` | — | List artists |
-| POST | `/api/tracks` | JWT | Create a track (`Draft` status) |
+| POST | `/api/tracks` | Admin | Create a track (`Draft` status) |
 | GET | `/api/tracks` | — | List tracks (summary shape, with distribution count), filterable by `artistId`, `genre`, `status` |
 | GET | `/api/tracks/{id}` | — | Get a track with full artist and per-DSP distribution details |
-| PATCH | `/api/tracks/{id}/status` | JWT | Transition track status |
-| POST | `/api/tracks/{id}/distribute` | JWT | Submit a track to one or more DSPs |
+| PATCH | `/api/tracks/{id}/status` | Admin | Transition track status |
+| POST | `/api/tracks/{id}/distribute` | Admin | Submit a track to one or more DSPs |
 
 Validation (via FluentValidation, auto-run on model binding) and business-rule violations (via a global exception-handling middleware) are returned as RFC 9110-style `ProblemDetails` responses.
 
+In development the generated OpenAPI document is served at `/openapi/v1.json`, including the bearer security scheme.
+
 ## Authentication
 
-Authentication is implemented with JWT for demonstration purposes. Production authentication would integrate with an identity provider/user store and would never hard-code credentials or secrets.
+`POST /api/auth/login` exchanges an email and password for a JWT. Accounts live in the `UserAccounts` table with a unique index on the email address; passwords are stored as ASP.NET Core Identity PBKDF2-HMAC-SHA512 hashes (100,000 iterations, per-password salt, constant-time verification) and the seeder hashes through the same interface, so no code path ever writes a plain-text password. An unknown email and a wrong password both return an identical 401, so the endpoint cannot be used to discover which addresses exist.
 
-The demo login (`POST /api/auth/login`) accepts a single hard-coded credential pair (see `AuthService`) purely to obtain a token for exercising the JWT-protected endpoints above. The JWT signing key in `appsettings.json` is likewise a placeholder — a real deployment would source it from environment variables, User Secrets, Azure Key Vault, AWS Secrets Manager, or similar, never from a committed config file.
+Two accounts are seeded:
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@musicdistribution.local` | `Admin#2026` | `Admin` |
+| `viewer@musicdistribution.local` | `Viewer#2026` | `Viewer` |
+
+Every endpoint that changes state requires the `RequireAdmin` policy rather than a bare `[Authorize]`, so the role in the token is actually checked. The `Viewer` account exists to make that demonstrable: it authenticates successfully and still receives `403` on the write endpoints.
+
+Token construction lives in `Infrastructure/Security` behind `IAccessTokenGenerator`, so the Application layer references no JWT package. The bearer handler pins `HmacSha256` instead of trusting the token's own `alg` header.
+
+The signing key is **not** in `appsettings.json`. Local runs read it from `appsettings.Development.json`; any other environment must supply `Jwt:Key` via User Secrets, the `Jwt__Key` environment variable, or a secret store. `JwtOptionsValidator` fails startup — rather than the first login — if the key is missing or shorter than 256 bits.
+
+```
+dotnet user-secrets set "Jwt:Key" "<a long random value>" --project MusicDistribution.API
+```
+
+## Tests
+
+```
+dotnet test
+```
+
+46 xUnit tests covering the release lifecycle on the `Track` aggregate, `UserAccount` invariants, `AuthService` against fakes, and the request validators. The two bugs fixed in this repository — the list endpoint reporting no distributions, and a draft being rejected for distribution — each have a regression test.

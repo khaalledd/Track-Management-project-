@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MusicDistribution.API;
 using MusicDistribution.API.Middleware;
+using MusicDistribution.API.OpenApi;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Application.Services;
 using MusicDistribution.Application.Validators;
@@ -23,6 +24,9 @@ builder.Services.AddControllers()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Converters.Add(
             new JsonStringEnumConverter()));
+
+builder.Services.AddOpenApi(options =>
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(
@@ -125,6 +129,13 @@ using (var scope = app.Services.CreateScope())
 // The exception handler goes first so that anything thrown further down the
 // pipeline still comes back as a problem document rather than an empty 500.
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    // Served at /openapi/v1.json. Not exposed outside development: the
+    // document is a map of every endpoint and the shapes they accept.
+    app.MapOpenApi();
+}
 
 app.UseHttpsRedirection();
 
