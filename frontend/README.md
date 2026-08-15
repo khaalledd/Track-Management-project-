@@ -1,7 +1,8 @@
 # Music Distribution — front-end
 
-An Angular 20 client for the Music Distribution API, styled to the **Obsidian Slate**
-design system in `../stitch_sonicdistro_dashboard/`.
+An Angular 20 client for the Music Distribution API, styled to a supplied
+**Obsidian Slate** design system — a dark, developer-tool aesthetic with a violet
+accent, whose tokens live in `src/styles.css`.
 
 Standalone components, signals throughout, no state-management library and no UI
 framework — the design system is ~500 lines of CSS custom properties in

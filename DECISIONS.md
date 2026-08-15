@@ -49,8 +49,8 @@ written entirely by hand.
 
 The history records the shape of that process rather than a per-file split:
 
-- One import commit — `b422576 chore: import the revision project as-is` —
-  establishes the starting state.
+- One import commit — `chore: import the revision project as-is` — establishes
+  the starting state.
 - Six `fix:` commits follow, each correcting a specific defect in that code: the
   list endpoint returning empty distribution arrays, distributing a draft failing
   instead of submitting it, exception messages leaking to callers, a `201

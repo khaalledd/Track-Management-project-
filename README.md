@@ -106,7 +106,6 @@ MusicDistribution/
 │   ├── src/app/features/                  tracks · artists · dsps · auth
 │   ├── src/styles.css                     Design tokens
 │   └── proxy.conf.json                    Routes /api → localhost:5176
-├── stitch_sonicdistro_dashboard/        Supplied design reference
 ├── DECISIONS.md
 └── README.md
 ```
