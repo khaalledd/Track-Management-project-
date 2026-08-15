@@ -57,30 +57,23 @@ public class TrackService : ITrackService
 
         await _trackRepository.SaveChangesAsync();
 
-        // 5. Return DTO
-        return new TrackResponse
-        {
-            Id = track.Id,
-            Title = track.Title,
-            ArtistId = track.ArtistId,
-            Isrc = track.Isrc,
-            ReleaseDate = track.ReleaseDate,
-            Genre = track.Genre,
-            Status = track.Status
-        };
+        // 5. Re-read so the response carries the artist name. Building the DTO
+        //    from the entity here would leave ArtistName blank, because the
+        //    navigation property was never loaded on a track we just created.
+        var created = await _trackRepository.GetByIdAsync(track.Id);
+
+        return MapToResponse(created!);
     }
 
-    public async Task<List<TrackResponse>> GetAllAsync(
+    public async Task<List<TrackListItemResponse>> GetAllAsync(
         int? artistId,
         string? genre,
         TrackStatus? status)
     {
-        var tracks = await _trackRepository.GetAllAsync(
+        return await _trackRepository.GetSummariesAsync(
             artistId,
             genre,
             status);
-
-        return tracks.Select(MapToResponse).ToList();
     }
 
     public async Task<TrackResponse?> GetByIdAsync(int id)

@@ -32,7 +32,7 @@ public class TracksController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<TrackResponse>>> GetAll(
+    public async Task<ActionResult<List<TrackListItemResponse>>> GetAll(
         [FromQuery] int? artistId,
         [FromQuery] string? genre,
         [FromQuery] TrackStatus? status)

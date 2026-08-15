@@ -8,7 +8,7 @@ public interface ITrackService
     Task<TrackResponse> CreateAsync(
         CreateTrackRequest request);
 
-    Task<List<TrackResponse>> GetAllAsync(
+    Task<List<TrackListItemResponse>> GetAllAsync(
         int? artistId,
         string? genre,
         TrackStatus? status);

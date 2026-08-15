@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Domain.Enums;
@@ -29,14 +30,13 @@ public class TrackRepository : ITrackRepository
             .FirstOrDefaultAsync(t => t.Id == id);
     }
 
-    public async Task<List<Track>> GetAllAsync(
+    public async Task<List<TrackListItemResponse>> GetSummariesAsync(
         int? artistId,
         string? genre,
         TrackStatus? status)
     {
         IQueryable<Track> query = _context.Tracks
-            .AsNoTracking()
-            .Include(t => t.Artist);
+            .AsNoTracking();
 
         if (artistId.HasValue)
         {
@@ -56,8 +56,22 @@ public class TrackRepository : ITrackRepository
                 t.Status == status.Value);
         }
 
+        // Projecting straight to the response means the distribution count
+        // is a COUNT in SQL, and no Include is needed for the artist name.
         return await query
             .OrderBy(t => t.Title)
+            .Select(t => new TrackListItemResponse
+            {
+                Id = t.Id,
+                Title = t.Title,
+                ArtistId = t.ArtistId,
+                ArtistName = t.Artist.Name,
+                Isrc = t.Isrc,
+                ReleaseDate = t.ReleaseDate,
+                Genre = t.Genre,
+                Status = t.Status,
+                DistributionCount = t.Distributions.Count
+            })
             .ToListAsync();
     }
 
