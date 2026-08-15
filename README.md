@@ -2,6 +2,8 @@
 
 A Clean Architecture ASP.NET Core Web API for managing artists, tracks, and their distribution to digital service providers (DSPs) such as Spotify, Apple Music, and YouTube.
 
+See [DECISIONS.md](DECISIONS.md) for the reasoning behind the security posture and the release-lifecycle rules, and for what is deliberately out of scope.
+
 ## Architecture
 
 ```
