@@ -1,4 +1,5 @@
 using MusicDistribution.Domain.Enums;
+using MusicDistribution.Domain.Exceptions;
 
 namespace MusicDistribution.Domain.Entities;
 
@@ -52,7 +53,7 @@ public class Track
     {
         if (Status != TrackStatus.Draft)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Only draft tracks can be submitted.");
         }
 
@@ -63,7 +64,7 @@ public class Track
     {
         if (Status != TrackStatus.Submitted)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Only submitted tracks can be distributed.");
         }
 
@@ -81,7 +82,7 @@ public class Track
     {
         if (_distributions.Any(d => d.DspId == dspId))
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Track is already distributed to this DSP.");
         }
 
@@ -98,21 +99,21 @@ public class Track
     {
         if (newStatus == TrackStatus.Draft)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "A track cannot be moved back to Draft.");
         }
 
         if (Status == TrackStatus.Draft &&
             newStatus == TrackStatus.Distributed)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "A draft track must be submitted first.");
         }
 
         if (Status == TrackStatus.Distributed &&
             newStatus != TrackStatus.Distributed)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "A distributed track cannot change status.");
         }
 

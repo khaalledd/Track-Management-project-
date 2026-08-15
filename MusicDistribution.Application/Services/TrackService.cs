@@ -1,7 +1,9 @@
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Tracks;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Domain.Enums;
+using MusicDistribution.Domain.Exceptions;
 
 namespace MusicDistribution.Application.Services;
 
@@ -40,7 +42,7 @@ public class TrackService : ITrackService
 
         if (isrcExists)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "A track with this ISRC already exists.");
         }
 
@@ -65,15 +67,17 @@ public class TrackService : ITrackService
         return MapToResponse(created!);
     }
 
-    public async Task<List<TrackListItemResponse>> GetAllAsync(
+    public async Task<PagedResult<TrackListItemResponse>> GetAllAsync(
         int? artistId,
         string? genre,
-        TrackStatus? status)
+        TrackStatus? status,
+        PaginationQuery pagination)
     {
         return await _trackRepository.GetSummariesAsync(
             artistId,
             genre,
-            status);
+            status,
+            pagination);
     }
 
     public async Task<TrackResponse?> GetByIdAsync(int id)

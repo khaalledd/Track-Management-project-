@@ -1,5 +1,6 @@
 using MusicDistribution.Domain.Entities;
 using MusicDistribution.Domain.Enums;
+using MusicDistribution.Domain.Exceptions;
 using Xunit;
 
 namespace MusicDistribution.UnitTests.Domain;
@@ -36,7 +37,7 @@ public class TrackTests
         var track = NewTrack();
         track.Submit();
 
-        Assert.Throws<InvalidOperationException>(() => track.Submit());
+        Assert.Throws<DomainException>(() => track.Submit());
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public class TrackTests
     {
         var draft = NewTrack();
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<DomainException>(
             () => draft.MarkAsDistributed());
     }
 
@@ -91,7 +92,7 @@ public class TrackTests
         var track = NewTrack();
         track.AddDistribution(dspId: 1);
 
-        var exception = Assert.Throws<InvalidOperationException>(
+        var exception = Assert.Throws<DomainException>(
             () => track.AddDistribution(dspId: 1));
 
         Assert.Contains("already distributed", exception.Message);
@@ -116,7 +117,7 @@ public class TrackTests
         var track = NewTrack();
         track.Submit();
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<DomainException>(
             () => track.UpdateStatus(TrackStatus.Draft));
     }
 
@@ -125,7 +126,7 @@ public class TrackTests
     {
         var track = NewTrack();
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<DomainException>(
             () => track.UpdateStatus(TrackStatus.Distributed));
     }
 
@@ -136,7 +137,7 @@ public class TrackTests
         track.Submit();
         track.MarkAsDistributed();
 
-        Assert.Throws<InvalidOperationException>(
+        Assert.Throws<DomainException>(
             () => track.UpdateStatus(TrackStatus.Submitted));
     }
 
