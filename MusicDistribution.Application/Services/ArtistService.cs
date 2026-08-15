@@ -1,3 +1,4 @@
+using MusicDistribution.Application.Common;
 using MusicDistribution.Application.DTOs.Artists;
 using MusicDistribution.Application.Interfaces;
 using MusicDistribution.Domain.Entities;
@@ -35,16 +36,36 @@ public class ArtistService : IArtistService
         };
     }
 
-    public async Task<List<ArtistResponse>> GetAllAsync()
+    public async Task<PagedResult<ArtistResponse>> GetAllAsync(
+        PaginationQuery pagination)
     {
-        var artists = await _artistRepository.GetAllAsync();
+        var (artists, totalCount) =
+            await _artistRepository.GetPageAsync(pagination);
 
-        return artists.Select(a => new ArtistResponse
+        return new PagedResult<ArtistResponse>
         {
-            Id = a.Id,
-            Name = a.Name,
-            Email = a.Email,
-            Country = a.Country
-        }).ToList();
+            Items = artists.Select(MapToResponse).ToList(),
+            Page = pagination.Page,
+            PageSize = pagination.PageSize,
+            TotalCount = totalCount
+        };
     }
+
+    public async Task<ArtistResponse?> GetByIdAsync(int id)
+    {
+        var artist = await _artistRepository.GetByIdAsync(id);
+
+        return artist == null
+            ? null
+            : MapToResponse(artist);
+    }
+
+    private static ArtistResponse MapToResponse(Artist artist) =>
+        new ArtistResponse
+        {
+            Id = artist.Id,
+            Name = artist.Name,
+            Email = artist.Email,
+            Country = artist.Country
+        };
 }
