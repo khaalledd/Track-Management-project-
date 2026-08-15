@@ -1,0 +1,442 @@
+/* Inter, self-hosted. The design specifies it exclusively; pulling it from a
+   CDN would make the app depend on the network to look right. */
+@import '@fontsource-variable/inter';
+
+/* ---------------------------------------------------------------------------
+   Obsidian Slate — design tokens
+   Ported from stitch_sonicdistro_dashboard/obsidian_slate/DESIGN.md.
+
+   That spec carries two palettes: a Material-3 violet set in its frontmatter,
+   and a flatter "Obsidian" grey scale in its prose. The reference screenshots
+   use both — the grey scale for surfaces, the M3 violets for accents — so both
+   are kept here rather than picking one and drifting from the design.
+--------------------------------------------------------------------------- */
+
+:root {
+  /* Surfaces: near-black base, cards rising by luminosity rather than shadow. */
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface-hover: #181818;
+  --surface-raised: #151515;
+  --sidebar: #15121b;
+  --border: #1f1f1f;
+  --border-strong: #37333d;
+  --outline-variant: #494454;
+
+  /* Text */
+  --text: #e7e0ed;
+  --text-variant: #cbc3d7;
+  --text-muted: #958ea0;
+
+  /* Brand */
+  --primary: #8b5cf6;
+  --primary-hover: #7c4bf0;
+  --primary-press: #6d3bd7;
+  --on-primary: #ffffff;
+  --primary-tint: #d0bcff;
+
+  /* Status. Each is a bare colour; backgrounds are mixed at 12% at point of use
+     so a badge never needs a second hand-picked hex. */
+  --status-live: #34d399;
+  --status-pending: #ffb869;
+  --status-rejected: #ffb4ab;
+  --status-draft: #958ea0;
+
+  --danger: #ffb4ab;
+  --danger-container: #93000a;
+
+  /* Typography scale */
+  --font: 'Inter Variable', Inter, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'SF Mono', Menlo,
+    Consolas, monospace;
+
+  /* Spacing — strict 4px baseline */
+  --xs: 4px;
+  --sm: 8px;
+  --md: 16px;
+  --lg: 24px;
+  --xl: 40px;
+  --gutter: 24px;
+  --margin: 32px;
+
+  /* Shape */
+  --r-badge: 6px;
+  --r-card: 8px;
+  --r-input: 6px;
+  --r-full: 9999px;
+
+  --sidebar-w: 240px;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+-------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* One focus treatment for the whole app. Violet, offset so it reads against
+   both the base and raised surfaces. */
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--r-input);
+}
+
+/* --------------------------------------------------------------------------
+   Type utilities — named for the scale in DESIGN.md
+-------------------------------------------------------------------------- */
+
+.headline-lg {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.headline-md {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.headline-sm {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.title-lg {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.body-lg {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.body-md {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.label-md {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* Table headers and metadata keys. Uppercase per the spec, which is what
+   separates a label from a piece of data the user can act on. */
+.label-sm {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   Surfaces
+-------------------------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+
+.card-pad {
+  padding: var(--lg);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+-------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sm);
+  padding: 0 var(--md);
+  height: 36px;
+  border-radius: var(--r-badge);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--primary-press);
+}
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-variant);
+  padding: 0 var(--sm);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.btn-sm {
+  height: 30px;
+  font-size: 13px;
+  padding: 0 var(--sm) 0 var(--sm);
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   Inputs
+-------------------------------------------------------------------------- */
+
+.input,
+.select {
+  height: 36px;
+  padding: 0 var(--sm) 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-input);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  width: 100%;
+}
+
+.select {
+  appearance: none;
+  /* Chevron drawn inline so the control needs no icon font or image. */
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 15px,
+    calc(100% - 11px) 15px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.input.invalid,
+.select.invalid {
+  border-color: var(--danger);
+}
+
+/* --------------------------------------------------------------------------
+   Tables — no vertical rules, hover lightens the row
+-------------------------------------------------------------------------- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  text-align: left;
+  padding: 12px var(--md);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--md);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+/* --------------------------------------------------------------------------
+   Skeletons — linear shimmer between the two surface tones
+-------------------------------------------------------------------------- */
+
+.skeleton {
+  border-radius: var(--r-badge);
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--surface-hover) 37%,
+    var(--surface) 63%
+  );
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Scrollbars
+-------------------------------------------------------------------------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
