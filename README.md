@@ -136,6 +136,10 @@ startup.**
 To apply them manually instead:
 
 ```bash
+# on a fresh clone, restore first — dotnet ef reads the restored assets file
+# and fails with NETSDK1004 without it
+dotnet restore
+
 # if the tool is missing: dotnet tool install --global dotnet-ef
 dotnet ef database update \
     --project MusicDistribution.Infrastructure --startup-project MusicDistribution.API
@@ -144,6 +148,9 @@ dotnet ef database update \
 dotnet ef migrations add <Name> \
     --project MusicDistribution.Infrastructure --startup-project MusicDistribution.API
 ```
+
+Migrations create the schema only. Seed data is inserted by the application on
+startup, so run the API at least once to get the sample catalogue.
 
 To reset, delete `MusicDistribution.API/musicdistribution.db` and restart.
 
