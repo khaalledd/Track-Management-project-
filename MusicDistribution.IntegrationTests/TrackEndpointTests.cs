@@ -111,13 +111,26 @@ public class TrackEndpointTests : IClassFixture<MusicDistributionApiFactory>
         Assert.Equal(1, detail.GetProperty("distributions").GetArrayLength());
     }
 
-    [Fact]
-    public async Task An_unknown_track_is_a_404_carrying_a_problem_document()
+    // Every 404 has to look the same. A GET used to return an ad-hoc
+    // { message } object while the write paths returned a problem document,
+    // so a client had to parse two shapes for one status code.
+    [Theory]
+    [InlineData("/api/tracks/999999")]
+    [InlineData("/api/artists/999999")]
+    public async Task An_unknown_resource_is_a_404_carrying_a_problem_document(
+        string route)
     {
-        var response = await _factory.CreateClient()
-            .GetAsync("/api/tracks/999999");
+        var response = await _factory.CreateClient().GetAsync(route);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            "application/problem+json",
+            response.Content.Headers.ContentType?.MediaType);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.True(body.TryGetProperty("traceId", out _));
+        Assert.Equal(404, body.GetProperty("status").GetInt32());
     }
 
     [Fact]

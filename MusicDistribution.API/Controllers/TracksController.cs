@@ -54,12 +54,14 @@ public class TracksController : ControllerBase
     {
         var track = await _trackService.GetByIdAsync(id);
 
+        // Thrown rather than returned so this 404 goes through the same
+        // middleware as every other one and comes back as problem+json with a
+        // traceId. Returning an ad-hoc object here gave callers two different
+        // error shapes for the same status code.
         if (track == null)
         {
-            return NotFound(new
-            {
-                message = $"Track with id {id} was not found."
-            });
+            throw new KeyNotFoundException(
+                $"Track with id {id} was not found.");
         }
 
         return Ok(track);

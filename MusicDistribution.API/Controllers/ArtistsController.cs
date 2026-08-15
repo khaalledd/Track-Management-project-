@@ -51,10 +51,8 @@ public class ArtistsController : ControllerBase
 
         if (artist == null)
         {
-            return NotFound(new
-            {
-                message = $"Artist with id {id} was not found."
-            });
+            throw new KeyNotFoundException(
+                $"Artist with id {id} was not found.");
         }
 
         return Ok(artist);
