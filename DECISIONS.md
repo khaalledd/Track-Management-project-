@@ -45,14 +45,24 @@ The final implementation therefore represents an AI-assisted development process
 with human review, testing, debugging, and decision-making rather than code
 written entirely by hand.
 
-### What the commit history evidences
+### How that worked in practice
 
-The history records the shape of that process rather than a per-file split:
+The working loop was:
+
+```
+AI generated a substantial implementation
+   → I reviewed it
+   → tests and live verification exposed behaviour that did not meet the requirements
+   → I identified the root cause
+   → I directed the fix and validated it with a regression test
+```
+
+The commit history records the shape of that loop rather than a per-file split:
 
 - One import commit — `chore: import the revision project as-is` — establishes
   the starting state.
-- Six `fix:` commits follow, each correcting a specific defect in that code: the
-  list endpoint returning empty distribution arrays, distributing a draft failing
+- Six `fix:` commits follow, each naming a specific defect in that code: the list
+  endpoint returning empty distribution arrays, distributing a draft failing
   instead of submitting it, exception messages leaking to callers, a `201
   Location` header pointing at the wrong resource, inconsistent 404 shapes, and a
   track being markable as distributed with nothing actually delivered.
@@ -60,8 +70,25 @@ The history records the shape of that process rather than a per-file split:
   (`refactor:`) — including removing `MarkAsDistributed()`, an unguarded second
   route into the `Distributed` state.
 
-Each `fix:` commit names a real behavioural defect, and each has a regression
-test.
+The verification step is the one that mattered most. The generated code compiled
+and returned `200 OK` while producing wrong data, so several defects were only
+reachable by asserting on real behaviour rather than by reading the code. Each is
+now pinned by a named test:
+
+| Defect | Regression test |
+|---|---|
+| Track list reported no distributions | `The_list_reports_a_distribution_count_that_matches_the_detail` |
+| A draft could not be distributed | `Distributing_a_draft_submits_it` |
+| `Distributed` claimable with nothing delivered | `A_submitted_track_with_no_deliveries_cannot_be_marked_distributed` |
+| `Distributed` claimable when every delivery was refused | `A_track_whose_only_delivery_was_rejected_cannot_be_marked_distributed` |
+| `201 Location` pointed at the collection | `Creating_an_artist_returns_a_location_that_resolves` |
+| Paging could repeat or skip rows | `Consecutive_pages_do_not_repeat_rows` |
+| Errors were not uniform problem documents | `A_business_rule_failure_returns_problem_json_with_a_trace_id` |
+| The role was issued but not enforced | `Login_reports_the_role_so_a_client_can_hide_actions`, plus the `401`/`403` write tests |
+
+The frontend was verified the same way — driven through its states against the
+running API, including the `Viewer` 403 path and the empty and error states —
+rather than assumed correct because it built.
 
 ---
 
